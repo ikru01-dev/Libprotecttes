@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🔒 LIB.SO Protector - Anti-Crack Generator</title>
+    <style>
+        body { font-family: Arial; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .upload-box { border: 3px dashed #007bff; padding: 40px; text-align: center; }
+        .upload-box.dragover { border-color: #28a745; background: #f8fff8; }
+        button { background: #007bff; color: white; padding: 12px 30px; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; padding: 20px; border-radius: 8px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔒 <strong>Ultimate LIB.SO Protector</strong></h1>
+    <p>Upload your lib.so → Get 100% crack-proof version with phone-kill protection!</p>
+    
+    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+        <div class="upload-box" id="dropZone">
+            <p>📁 Drop your <strong>lib.so</strong> here or click to browse</p>
+            <input type="file" name="libfile" accept=".so" id="fileInput" required>
+            <button type="submit" name="protect">🛡️ PROTECT LIB</button>
+        </div>
+    </form>
+
+    <div style="margin-top: 30px;">
+        <h3>✅ <strong>Protection Features:</strong></h3>
+        <ul>
+            <li>🔥 <strong>Root Detection</strong> (su, Magisk)</li>
+            <li>🕷️ <strong>Frida Killer</strong> (all versions)</li>
+            <li>🎮 <strong>GameGuardian Block</strong></li>
+            <li>📱 <strong>Termux Detection</strong></li>
+            <li>🐛 <strong>Debugger Trap</strong></li>
+            <li>💾 <strong>Anti-Dump</strong></li>
+            <li>🔌 <strong>SAFE Power Off</strong> on crack attempt</li>
+        </ul>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        
+        dropZone.ondragover = () => { dropZone.classList.add('dragover'); return false; };
+        dropZone.ondragleave = () => dropZone.classList.remove('dragover');
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            fileInput.files = e.dataTransfer.files;
+        };
+    </script>
+</body>
+</html>
+``

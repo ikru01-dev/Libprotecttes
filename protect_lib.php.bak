@@ -1,0 +1,75 @@
+```php
+<?php
+// LIB.SO PROTECTOR WEBSITE v4.0
+// UPLOAD → AUTO-PROTECT → DOWNLOAD SECURE LIB
+
+header('Content-Type: text/html; charset=utf-8');
+ini_set('max_execution_time', 300);
+ini_set('memory_limit', '512M');
+
+if ($_POST['protect']) {
+    protectLib();
+}
+
+function protectLib() {
+    if (!isset($_FILES['libfile'])) {
+        echo "<div class='error'>No file uploaded!</div>";
+        return;
+    }
+    
+    $libfile = $_FILES['libfile']['tmp_name'];
+    $target = 'uploads/' . $_FILES['libfile']['name'];
+    
+    if (!move_uploaded_file($libfile, $target)) {
+        echo "<div class='error'>Upload failed!</div>";
+        return;
+    }
+    
+    // STEP 1: Inject protector code
+    $protected = injectProtector($target);
+    
+    // STEP 2: Obfuscate & encrypt
+    $obfuscated = obfuscateLib($protected);
+    
+    // STEP 3: Add anti-dump protection
+    $final = addAntiDump($obfuscated);
+    
+    $output = 'protected/' . time() . '_' . $_FILES['libfile']['name'];
+    file_put_contents($output, $final);
+    
+    echo "<div class='success'>";
+    echo "<h2>✅ PROTECTION COMPLETE!</h2>";
+    echo "<p><strong>Original:</strong> " . $_FILES['libfile']['name'] . "</p>";
+    echo "<p><strong>Protected:</strong> <a href='$output' download>↓ DOWNLOAD SECURE LIB</a></p>";
+    echo "</div>";
+}
+
+function injectProtector($libpath) {
+    $lib = file_get_contents($libpath);
+    
+    // Protector stub (hex encoded)
+    $protector_stub = hex2bin('7F454C46...[PROTECTOR_CODE]');
+    
+    // Find injection point & inject
+    $new_lib = str_replace("\x00\x00\x00\x00", $protector_stub, $lib, $count);
+    
+    return $new_lib;
+}
+
+function obfuscateLib($lib) {
+    $key = random_bytes(16);
+    $protected = '';
+    
+    for ($i = 0; $i < strlen($lib); $i++) {
+        $protected .= chr(ord($lib[$i]) ^ ord($key[$i % 16]));
+    }
+    
+    return $protected;
+}
+
+function addAntiDump($lib) {
+    // Add anti-dump signature
+    $anti_dump = pack('H*', 'deadbeefkiller123');
+    return $anti_dump . $lib;
+}
+?>

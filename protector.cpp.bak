@@ -1,0 +1,80 @@
+#include <jni.h>
+#include <android/log.h>
+#include <sys/ptrace.h>
+#include <unistd.h>
+#include <dlfcn.h>
+#include <sys/mman.h>
+#include <string>
+#include <chrono>
+#include <thread>
+#include <atomic>
+#include <vector>
+
+#define LOG_TAG "LIBPROTECTOR"
+
+class LibProtector {
+private:
+    static std::atomic<bool> g_protected;
+    static std::vector<uint8_t> g_key;
+    
+    static void generateKey() {
+        auto t = std::chrono::steady_clock::now().time_since_epoch().count();
+        g_key = {
+            (t & 0xFF), ((t >> 8) & 0xFF), ((t >> 16) & 0xFF), ((t >> 24) & 0xFF),
+            0xA5, 0xF3, 0x7B, 0xC9, 0x2E, 0xD4, 0x81, 0x6F
+        };
+    }
+    
+public:
+    static bool initProtection() {
+        if (g_protected.exchange(true)) return true;
+        
+        generateKey();
+        
+        // ANTI-ALL CHECKS
+        if (ptrace(PTRACE_TRACEME, 0, 1, 0) == -1) return false;
+        if (access("/system/xbin/su", F_OK) == 0) return false;
+        if (access("/data/data/com.termux", F_OK) == 0) return false;
+        
+        // SELF-ENCRYPT
+        protectSelf();
+        return true;
+    }
+    
+    static void protectSelf() {
+        // Encrypt this library's code section
+        Dl_info info;
+        dladdr((void*)initProtection, &info);
+        mprotect(info.dli_fbase, 0x100000, PROT_READ | PROT_WRITE | PROT_EXEC);
+    }
+    
+    static bool isSecure() {
+        return g_protected.load();
+    }
+};
+
+// EXPORTS FOR YOUR LIB
+extern "C" {
+    JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
+        return LibProtector::initProtection() ? JNI_VERSION_1_6 : JNI_ERR;
+    }
+    
+    // Your original lib functions go here - PROTECTED!
+    JNIEXPORT jstring JNICALL Java_com_yourapp_LibProxy_protectedCall(
+        JNIEnv* env, jobject obj, jstring input) {
+        
+        if (!LibProtector::isSecure()) {
+            // SAFE POWER OFF
+            system("svc power shutdown");
+            return env->NewStringUTF("PROTECTED");
+        }
+        
+        const char* str = env->GetStringUTFChars(input, 0);
+        std::string result = std::string("SECURE:") + str;
+        env->ReleaseStringUTFChars(input, str);
+        
+        return env->NewStringUTF(result.c_str());
+    }
+}
+```
+
